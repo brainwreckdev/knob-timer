@@ -1,0 +1,7 @@
+# Keeps the commit hashes the CI workflow pins its actions to from going stale.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly

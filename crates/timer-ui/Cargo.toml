@@ -1,0 +1,16 @@
+[package]
+name        = "timer-ui"
+description = "Draws the timer onto anything embedded-graphics can draw on: the simulator's window or the board's frame buffer."
+edition.workspace = true
+# The code is MIT OR Apache-2.0; the font in fonts/ and the digits drawn from it in
+# src/digits.rs are under the SIL Open Font License 1.1. See docs/THIRD-PARTY.md.
+license = "(MIT OR Apache-2.0) AND OFL-1.1"
+publish.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+version.workspace = true
+
+[dependencies]
+timer-core        = { workspace = true }
+embedded-graphics = { workspace = true }
+u8g2-fonts        = { workspace = true }

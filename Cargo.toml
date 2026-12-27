@@ -1,0 +1,31 @@
+# Host-side workspace: the timer logic, the drawing, and the desktop simulator.
+#
+# `firmware/` is deliberately NOT a member. It builds for a different target
+# (xtensa-esp32s3-none-elf) with a different compiler (Espressif's `esp` channel),
+# and cargo takes both per invocation, not per package. It is its own project with
+# its own lockfile; it reaches the shared crates by path.
+[workspace]
+members  = ["crates/timer-core", "crates/timer-ui", "crates/sim"]
+exclude  = ["firmware"]
+resolver = "3"
+
+[workspace.package]
+edition      = "2024"
+license      = "MIT OR Apache-2.0"
+publish      = false
+repository   = "https://github.com/brainwreckdev/knob-timer"
+rust-version = "1.88"
+version      = "0.1.0"
+
+[workspace.dependencies]
+timer-core = { path = "crates/timer-core" }
+timer-ui   = { path = "crates/timer-ui" }
+
+embedded-graphics = "0.8.2"
+u8g2-fonts        = "0.9.1"
+
+# Dependencies are built optimised even in a debug build. The simulator converts the whole
+# picture on every frame inside embedded-graphics-simulator, and unoptimised that alone takes
+# longer than a frame should. Our own crates stay debuggable.
+[profile.dev.package."*"]
+opt-level = 3

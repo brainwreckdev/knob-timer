@@ -1,0 +1,10 @@
+target/
+/screenshots/
+# Dumps of the board's factory flash. Keep them, but not in git: 16 MB and 4 MB of binary.
+*.bin
+.DS_Store
+
+# A machine's own notes for agents, and its owner's own work tracking: not part of the project.
+CLAUDE.local.md
+.beads/
+__pycache__/

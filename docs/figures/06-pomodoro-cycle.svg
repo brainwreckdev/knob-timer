@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="968" height="158" viewBox="0 0 968 158" role="img" aria-label="The pomodoro cycle drawn to scale: four 25 minute focus phases separated by 5 minute breaks, ending in a 15 minute long break.">
+<title>The pomodoro cycle drawn to scale: four 25 minute focus phases separated by 5 minute breaks, ending in a 15 minute long break.</title>
+<style>
+  svg { color: #17212b; font-family: "Avenir Next", "Segoe UI", system-ui, -apple-system, sans-serif; }
+  .ln { stroke: currentColor; stroke-width: 1.5; fill: none; }
+  .ln-soft { stroke: #5b6876; stroke-width: 1.3; fill: none; stroke-dasharray: 5 4; }
+  .ln-thin { stroke: #5b6876; stroke-width: 1; fill: none; }
+  .bx { fill: #ffffff; stroke: currentColor; stroke-width: 1.5; }
+  .bx-tint { fill: #e9edf3; stroke: currentColor; stroke-width: 1.5; }
+  .bx-mark { fill: #5b6876; fill-opacity: 0.6; stroke: currentColor; stroke-width: 1.5; }
+  .bx-soft { fill: #ffffff; stroke: #5b6876; stroke-width: 1.3; stroke-dasharray: 5 4; }
+  .t { fill: currentColor; font-size: 12.5px; }
+  .tb { fill: currentColor; font-size: 13px; font-weight: 650; }
+  .tm { fill: #5b6876; font-size: 11.5px; }
+  .tc { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; fill: #5b6876; font-size: 10.5px; }
+  .face-bg { fill: #000; stroke: #d4dae2; stroke-width: 1.5; }
+  .face-t { fill: #f2f2f2; }
+  .on-colour { fill: #ffffff; font-weight: 650; font-size: 12.5px; }
+  .f-focus { fill: #c93b27; } .f-rest { fill: #25804a; } .f-long { fill: #3470b3; }
+  .s-focus { stroke: #c93b27; } .s-rest { stroke: #25804a; } .s-long { stroke: #3470b3; }
+  .f-ink { fill: currentColor; }
+</style>
+<rect x="0.5" y="0.5" width="967" height="157" rx="10" fill="#ffffff" stroke="#d4dae2"/>
+<svg x="14" y="14" width="940" height="130" viewBox="0 0 940 130">
+    <rect x="40" y="30" width="150" height="40" class="f-focus"/><rect x="190" y="30" width="30" height="40" class="f-rest"/>
+    <rect x="220" y="30" width="150" height="40" class="f-focus"/><rect x="370" y="30" width="30" height="40" class="f-rest"/>
+    <rect x="400" y="30" width="150" height="40" class="f-focus"/><rect x="550" y="30" width="30" height="40" class="f-rest"/>
+    <rect x="580" y="30" width="150" height="40" class="f-focus"/><rect x="730" y="30" width="90" height="40" class="f-long"/>
+    <g class="on-colour" text-anchor="middle">
+      <text x="115" y="55">focus 1 · 25</text><text x="295" y="55">focus 2 · 25</text><text x="475" y="55">focus 3 · 25</text><text x="655" y="55">focus 4 · 25</text><text x="775" y="55">long · 15</text>
+    </g>
+    <g class="tm" text-anchor="middle"><text x="205" y="88">5</text><text x="385" y="88">5</text><text x="565" y="88">5</text></g>
+    <g class="f-ink">
+      <path d="M190,24 l-5,-9 h10 z"/><path d="M220,24 l-5,-9 h10 z"/><path d="M370,24 l-5,-9 h10 z"/><path d="M400,24 l-5,-9 h10 z"/>
+      <path d="M550,24 l-5,-9 h10 z"/><path d="M580,24 l-5,-9 h10 z"/><path d="M730,24 l-5,-9 h10 z"/><path d="M820,24 l-5,-9 h10 z"/>
+    </g>
+    <text class="tm" x="40" y="116">▼ every boundary waits for a tap (or a turn): nothing advances by itself. After the long break, round 1 again.</text>
+    <text class="tm" x="900" y="55" text-anchor="end">130 min</text>
+  </svg>
+</svg>

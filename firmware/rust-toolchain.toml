@@ -1,0 +1,5 @@
+# Espressif's fork of the compiler, installed by `espup install`. Upstream Rust knows the
+# Xtensa targets by name but cannot build for them yet: its LLVM has no ESP32-S3 CPU and there
+# is no prebuilt `core`.
+[toolchain]
+channel = "esp"

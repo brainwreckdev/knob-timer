@@ -1,0 +1,11 @@
+[package]
+name        = "timer-core"
+description = "The timer's logic: no hardware, no drawing, no allocation. Runs on the host and on the chip."
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+version.workspace = true
+
+[dependencies]

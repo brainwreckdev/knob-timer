@@ -1,0 +1,6 @@
+# The simulator links SDL2, and Homebrew on Apple Silicon installs it where the linker does
+# not look by default. `brew install sdl2` provides it; these days that name is an alias for
+# sdl2-compat, the SDL2 interface on top of SDL3, and the simulator links against that.
+# Scoped to this one target, so it does nothing on other machines or for the firmware build.
+[target.aarch64-apple-darwin]
+rustflags = ["-L", "/opt/homebrew/lib"]

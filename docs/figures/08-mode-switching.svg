@@ -1,0 +1,94 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="968" height="428" viewBox="0 0 968 428" role="img" aria-label="Two ways to switch modes. Option a adds a home level above the modes: the knob picks a mode, a tap enters it, a hold always goes up one level. Option b puts the three modes side by side and adds a swipe to move between them.">
+<title>Two ways to switch modes. Option a adds a home level above the modes: the knob picks a mode, a tap enters it, a hold always goes up one level. Option b puts the three modes side by side and adds a swipe to move between them.</title>
+<style>
+  svg { color: #17212b; font-family: "Avenir Next", "Segoe UI", system-ui, -apple-system, sans-serif; }
+  .ln { stroke: currentColor; stroke-width: 1.5; fill: none; }
+  .ln-soft { stroke: #5b6876; stroke-width: 1.3; fill: none; stroke-dasharray: 5 4; }
+  .ln-thin { stroke: #5b6876; stroke-width: 1; fill: none; }
+  .bx { fill: #ffffff; stroke: currentColor; stroke-width: 1.5; }
+  .bx-tint { fill: #e9edf3; stroke: currentColor; stroke-width: 1.5; }
+  .bx-mark { fill: #5b6876; fill-opacity: 0.6; stroke: currentColor; stroke-width: 1.5; }
+  .bx-soft { fill: #ffffff; stroke: #5b6876; stroke-width: 1.3; stroke-dasharray: 5 4; }
+  .t { fill: currentColor; font-size: 12.5px; }
+  .tb { fill: currentColor; font-size: 13px; font-weight: 650; }
+  .tm { fill: #5b6876; font-size: 11.5px; }
+  .tc { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; fill: #5b6876; font-size: 10.5px; }
+  .face-bg { fill: #000; stroke: #d4dae2; stroke-width: 1.5; }
+  .face-t { fill: #f2f2f2; }
+  .on-colour { fill: #ffffff; font-weight: 650; font-size: 12.5px; }
+  .f-focus { fill: #c93b27; } .f-rest { fill: #25804a; } .f-long { fill: #3470b3; }
+  .s-focus { stroke: #c93b27; } .s-rest { stroke: #25804a; } .s-long { stroke: #3470b3; }
+  .f-ink { fill: currentColor; }
+</style>
+<rect x="0.5" y="0.5" width="967" height="427" rx="10" fill="#ffffff" stroke="#d4dae2"/>
+<svg x="14" y="14" width="940" height="400" viewBox="0 0 940 400">
+    <defs>
+      <marker id="b2h" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="currentColor"/></marker>
+    </defs>
+    <line class="ln-thin" x1="470" y1="20" x2="470" y2="380"/>
+
+    <!-- option a -->
+    <text class="tb" x="20" y="34">a · A level above: hold always goes up</text>
+    <g>
+      <circle cx="90" cy="150" r="56" class="face-bg"/><circle cx="90" cy="150" r="50" fill="none" stroke="#3a4450" stroke-width="5"/>
+      <circle cx="90" cy="100" r="5" class="f-focus"/><circle cx="47" cy="175" r="5" fill="#58626e"/><circle cx="133" cy="175" r="5" fill="#58626e"/>
+      <text class="face-t" x="90" y="148" font-size="11" text-anchor="middle" font-weight="650">POMODORO</text>
+      <text class="face-t" x="90" y="166" font-size="9" text-anchor="middle" fill-opacity="0.6">tap to open</text>
+      <text class="tb" x="90" y="232" text-anchor="middle">Home</text>
+      <text class="tm" x="90" y="250" text-anchor="middle">turn: pick a mode</text>
+    </g>
+    <g>
+      <circle cx="240" cy="150" r="56" class="face-bg"/><circle cx="240" cy="150" r="50" fill="none" class="s-focus" stroke-width="5"/>
+      <text class="face-t f-focus" x="240" y="130" font-size="9" text-anchor="middle" font-weight="650">FOCUS 1/4</text>
+      <text class="face-t" x="240" y="160" font-size="24" text-anchor="middle" font-weight="600">25:00</text>
+      <text class="tb" x="240" y="232" text-anchor="middle">Mode, idle</text>
+      <text class="tm" x="240" y="250" text-anchor="middle">turn: set minutes</text>
+    </g>
+    <g>
+      <circle cx="390" cy="150" r="56" class="face-bg"/><circle cx="390" cy="150" r="50" fill="none" stroke="#3a4450" stroke-width="5"/>
+      <path d="M390,100 A50,50 0 1 1 347,175" fill="none" class="s-focus" stroke-width="5"/>
+      <text class="face-t f-focus" x="390" y="130" font-size="9" text-anchor="middle" font-weight="650">FOCUS 1/4</text>
+      <text class="face-t" x="390" y="160" font-size="24" text-anchor="middle" font-weight="600">16:42</text>
+      <text class="tb" x="390" y="232" text-anchor="middle">Running</text>
+      <text class="tm" x="390" y="250" text-anchor="middle">turn: nothing</text>
+    </g>
+    <line class="ln" x1="150" y1="136" x2="180" y2="136" marker-end="url(#b2h)"/><text class="t" x="165" y="128" text-anchor="middle">tap</text>
+    <line class="ln" x1="180" y1="166" x2="150" y2="166" marker-end="url(#b2h)"/><text class="t" x="165" y="184" text-anchor="middle">hold</text>
+    <line class="ln" x1="300" y1="136" x2="330" y2="136" marker-end="url(#b2h)"/><text class="t" x="315" y="128" text-anchor="middle">tap</text>
+    <line class="ln" x1="330" y1="166" x2="300" y2="166" marker-end="url(#b2h)"/><text class="t" x="315" y="184" text-anchor="middle">hold</text>
+
+    <text class="t" x="20" y="292">Adds: one screen, and one tap when you change mode.</text>
+    <text class="t" x="20" y="312">Needs: nothing new. Turn, tap and hold already work on the board.</text>
+    <text class="t" x="20" y="332">Boots into the pomodoro until settings persist (D9), then into the last mode.</text>
+    <text class="t" x="20" y="352">What leaving a mode does to it is a decision of its own (D10).</text>
+
+    <!-- option b -->
+    <text class="tb" x="500" y="34">b · Side by side: swipe between modes</text>
+    <g>
+      <circle cx="570" cy="130" r="50" class="face-bg"/><circle cx="570" cy="130" r="44" fill="none" class="s-long" stroke-width="5"/>
+      <text class="face-t f-long" x="570" y="113" font-size="9" text-anchor="middle" font-weight="650">TIMER</text>
+      <text class="face-t" x="570" y="140" font-size="21" text-anchor="middle" font-weight="600">10:00</text>
+    </g>
+    <g>
+      <circle cx="710" cy="130" r="50" class="face-bg"/><circle cx="710" cy="130" r="44" fill="none" class="s-focus" stroke-width="5"/>
+      <text class="face-t f-focus" x="710" y="113" font-size="9" text-anchor="middle" font-weight="650">FOCUS 1/4</text>
+      <text class="face-t" x="710" y="140" font-size="21" text-anchor="middle" font-weight="600">25:00</text>
+    </g>
+    <g>
+      <circle cx="850" cy="130" r="50" class="face-bg"/><circle cx="850" cy="130" r="44" fill="none" class="s-rest" stroke-width="5"/>
+      <text class="face-t f-rest" x="850" y="113" font-size="9" text-anchor="middle" font-weight="650">BREATHE</text>
+      <text class="face-t" x="850" y="140" font-size="21" text-anchor="middle" font-weight="600">5:00</text>
+    </g>
+    <line class="ln" x1="624" y1="130" x2="656" y2="130" marker-end="url(#b2h)" marker-start="url(#b2h)"/><text class="t" x="640" y="120" text-anchor="middle">swipe</text>
+    <line class="ln" x1="764" y1="130" x2="796" y2="130" marker-end="url(#b2h)" marker-start="url(#b2h)"/><text class="t" x="780" y="120" text-anchor="middle">swipe</text>
+    <line class="ln" x1="696" y1="186" x2="696" y2="212" marker-end="url(#b2h)"/><text class="t" x="688" y="204" text-anchor="end">tap</text>
+    <line class="ln" x1="724" y1="212" x2="724" y2="186" marker-end="url(#b2h)"/><text class="t" x="732" y="204">hold</text>
+    <text class="tb" x="710" y="236" text-anchor="middle">Running</text>
+    <text class="tm" x="710" y="254" text-anchor="middle">as today</text>
+
+    <text class="t" x="500" y="292">Adds: a gesture. No extra screen, no extra tap.</text>
+    <text class="t" x="500" y="312">Needs: the touch driver to hand over X, Y and the chip’s gesture</text>
+    <text class="t" x="500" y="332">code (the same change D8 wants), plus a travel rule of about</text>
+    <text class="t" x="500" y="352">36 px (X, Y and the rule landed 17 Sep 2026; no gesture code).</text>
+  </svg>
+</svg>

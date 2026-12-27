@@ -1,0 +1,53 @@
+# The firmware for the Waveshare ESP32-S3-Knob-Touch-LCD-1.8. Not a member of the workspace
+# above it: different target, different compiler. Build it from inside this directory.
+[package]
+name        = "knob-timer-firmware"
+description = "no_std firmware for the Waveshare ESP32-S3-Knob-Touch-LCD-1.8"
+default-run = "knob-timer"
+edition     = "2024"
+# The code is MIT OR Apache-2.0. The panel table's register values are Espressif's, under
+# Apache-2.0, and the image is built with timer-ui's digits, under the SIL Open Font License
+# 1.1. See docs/THIRD-PARTY.md.
+license     = "(MIT OR Apache-2.0) AND Apache-2.0 AND OFL-1.1"
+publish     = false
+repository  = "https://github.com/brainwreckdev/knob-timer"
+rust-version = "1.100"
+version     = "0.1.0"
+
+[lib]
+name = "knob_timer_firmware"
+path = "src/lib.rs"
+
+[[bin]]
+name = "knob-timer"
+path = "src/bin/main.rs"
+
+[dependencies]
+timer-core = { path = "../crates/timer-core" }
+timer-ui   = { path = "../crates/timer-ui" }
+
+critical-section  = "1.2.0"
+embedded-graphics = "0.8.2"
+log               = "0.4.35"
+st77916           = "0.1.1"
+
+# The esp-* crates release together and are kept as a set by the lockfile; esp-hal is also
+# held to 1.3.x. Moved on 2026-12-26 from the
+# set teetotum-rs/firmware runs on this board (esp-hal 1.1) to the then-newest one
+# (esp-hal 1.3). On that set the display, touch, knob, a countdown to zero and the alarm
+# were seen working on the board the same day.
+esp-alloc              = { version = "0.12.0", features = ["esp32s3"] }
+esp-backtrace          = { version = "0.21.0", features = ["esp32s3", "panic-handler", "println"] }
+esp-bootloader-esp-idf = { version = "0.7.0", features = ["esp32s3", "log-04"] }
+esp-hal                = { version = "~1.3.0", features = ["esp32s3", "log-04", "unstable"] }
+esp-println            = { version = "0.19.0", features = ["esp32s3", "log-04"] }
+
+[profile.dev]
+# The default debug profile is too slow and too big for the chip.
+opt-level = "s"
+
+[profile.release]
+codegen-units = 1
+debug         = 2
+lto           = "fat"
+opt-level     = "s"

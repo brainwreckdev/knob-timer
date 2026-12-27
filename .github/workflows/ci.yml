@@ -1,0 +1,80 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  host:
+    name: host (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: SDL2 (Linux)
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y libsdl2-dev
+      - name: SDL2 (macOS)
+        if: runner.os == 'macOS'
+        run: brew install sdl2
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
+        with:
+          toolchain: stable
+          components: clippy, rustfmt
+      - run: cargo test --workspace --locked
+      - run: cargo clippy --workspace --all-targets --locked -- -D warnings
+      - run: cargo fmt --all --check
+      - name: The screenshots in docs/faces are what the code draws
+        run: |
+          cargo run --locked -p sim -- --screenshots screenshots
+          for face in idle running paused done short-break long-break; do
+            cmp "screenshots/$face.png" "docs/faces/$face.png"
+          done
+
+  oldest-rust:
+    name: host (Rust 1.88)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@b0370f15e7a32973a9170f1a645263f87c5f1d19 # the action's 1.88 branch, which installs Rust 1.88
+      - run: sudo apt-get update && sudo apt-get install -y libsdl2-dev
+      - run: cargo test --workspace --locked
+
+  firmware:
+    name: firmware (xtensa-esp32s3)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: firmware
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: esp-rs/xtensa-toolchain@ec6d36527049a7f4fb2cb0c1a644668c1bb8a2a4 # v1.7
+        with:
+          default: true
+          buildtargets: esp32s3
+          ldproxy: false
+      - name: The panel table is the one Espressif publishes
+        run: python3 ../tools/check_panel_table.py || (sleep 20 && python3 ../tools/check_panel_table.py)
+      - run: cargo build --release --bins --locked
+      - run: cargo clippy --release --bins --locked -- -D warnings
+      - run: cargo fmt --check

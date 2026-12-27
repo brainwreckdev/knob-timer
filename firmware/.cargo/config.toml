@@ -1,0 +1,15 @@
+[target.xtensa-esp32s3-none-elf]
+# `cargo run --release` flashes and opens the log. The board has two chips behind one USB-C
+# socket, and which way up the plug goes in decides which of them is on the wire. If this
+# reports an `esp32` rather than an `esp32s3`, turn the plug over.
+runner = "espflash flash --monitor --chip esp32s3"
+
+[env]
+ESP_LOG = "info"
+
+[build]
+rustflags = ["-C", "link-arg=-nostartfiles"]
+target    = "xtensa-esp32s3-none-elf"
+
+[unstable]
+build-std = ["alloc", "core"]

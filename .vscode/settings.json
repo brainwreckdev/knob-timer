@@ -1,0 +1,19 @@
+{
+  // Two Rust projects in one repository: the host workspace on stable Rust, and the firmware
+  // on Espressif's `esp` toolchain for the Xtensa target (see firmware/rust-toolchain.toml),
+  // which is deliberately not a workspace member. Listing both here is what lets
+  // rust-analyzer run each with its own toolchain, target and standard library.
+  "rust-analyzer.linkedProjects": ["Cargo.toml", "firmware/Cargo.toml"],
+  // The same lint the repository's checks run.
+  "rust-analyzer.check.command": "clippy",
+  "[rust]": {
+    "editor.formatOnSave": true,
+    "editor.defaultFormatter": "rust-lang.rust-analyzer"
+  },
+  "files.watcherExclude": {
+    "**/target/**": true
+  },
+  "search.exclude": {
+    "**/target": true
+  }
+}

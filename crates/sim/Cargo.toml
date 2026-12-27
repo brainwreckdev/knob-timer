@@ -1,0 +1,17 @@
+[package]
+name        = "sim"
+description = "The timer in a desktop window, so the face and the logic can be worked on without the board."
+edition.workspace = true
+# The code is MIT OR Apache-2.0; the program is built with timer-ui's digits, under the SIL
+# Open Font License 1.1. See docs/THIRD-PARTY.md.
+license = "(MIT OR Apache-2.0) AND OFL-1.1"
+publish.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+version.workspace = true
+
+[dependencies]
+timer-core                  = { workspace = true }
+timer-ui                    = { workspace = true }
+embedded-graphics           = { workspace = true }
+embedded-graphics-simulator = "0.8.0"
