@@ -73,7 +73,8 @@ in the wrong crate.
   way to see the window from here.
 - **Only what a log or the user has confirmed counts as working on the board.** Working so
   far, on the owner's unit: display, touch, knob, countdown, alarm (esp-hal 1.3 build,
-  2026-12-26; the README's Status table is the record). Do not write "works on the board"
+  2026-12-26), and the whole pomodoro cycle with the alarm cut short when answered (in the
+  `fast` test build, 2026-12-27); the README's Status table is the record. Do not write "works on the board"
   anywhere without a log line or the user's word.
 - **When the board surprises you, measure before fixing.** `firmware/src/bin/knobscan.rs` is
   the pattern: flash a tiny recorder, read the data, replay candidate rules on the desk, then
@@ -168,7 +169,7 @@ kill $(lsof -t PORT)                                     # the logger holds the 
 - To see a whole cycle on the board, build and flash with `--features fast`: the countdown
   runs sixty times faster (a minute lasts a second), the alarm and the gestures keep real
   time, so a tap made in the last 20 seconds on the clock, or a hold in the last 36, comes
-  too late and does nothing. That build has been built and linted, not yet flashed. The log says `Test build: ...` at start-up. Afterwards build again without the
+  too late and does nothing. That build ran a whole cycle on the owner's unit on 2026-12-27. The log says `Test build: ...` at start-up. Afterwards build again without the
   feature (both builds write the same ELF), flash that, check that the boot log has `knob-timer is up` and no
   `Test build:` line after it (a log that begins late proves nothing), and say in your report which of the two is on the board.
 - Other programs for the board: `cargo build --release --bin knobscan` (records the knob's two
