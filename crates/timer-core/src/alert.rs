@@ -57,6 +57,7 @@ impl Alert {
     /// the next [`Alert::update`] sounds afresh.
     pub fn finished(&mut self) {
         self.pending = None;
+        self.fresh = false;
     }
 
     /// Feeds in where the countdown stands. Returns `true` when the alarm should sound now.
@@ -90,7 +91,10 @@ impl Alert {
     /// It says so once for each alarm, and only for an alarm that an earlier `update` began:
     /// the first sounding of a countdown is not cut by an answer that arrives before the
     /// alarm is next asked. Without that, a turn of the knob in the very pass a countdown
-    /// finished in would leave a finished phase that nobody ever heard of. A repeat that fell
+    /// finished in would leave a finished phase that nobody ever heard of. The protection
+    /// lasts until the next `update` and no longer; the firmware asks twice in a pass that
+    /// redraws, and what keeps its second touch reading from answering is the recogniser,
+    /// which has just forgotten every touch (tested in the crate's pass tests). A repeat that fell
     /// due in the pass it is answered in is cut at once.
     ///
     /// It is `true` for an alarm that has sounded all its [`TIMES`] as well. This module does
@@ -215,6 +219,8 @@ mod tests {
     fn the_first_sounding_is_not_cut_before_the_alarm_is_asked_again() {
         let mut alert = Alert::new();
         assert!(alert.update(State::Done, 0));
+        // Asking while it is still unanswered does not use the protection up.
+        assert!(!alert.answered(State::Done));
         // Answered before the next update: the alarm is over, and its one sounding plays out.
         assert!(!alert.answered(State::Idle));
         assert!(!alert.is_sounding());
@@ -225,6 +231,14 @@ mod tests {
         assert!(alert.update(State::Done, 5000));
         assert!(!alert.update(State::Done, 5010));
         assert!(alert.answered(State::Idle));
+    }
+
+    #[test]
+    fn a_finish_leaves_the_alarm_as_new() {
+        let mut alert = Alert::new();
+        assert!(alert.update(State::Done, 0));
+        alert.finished();
+        assert_eq!(alert, Alert::new());
     }
 
     #[test]

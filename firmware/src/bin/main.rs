@@ -247,9 +247,9 @@ fn main() -> ! {
         }
 
         // Acknowledged: the buzz under way is cut short. When that is, is the alarm's to say
-        // (`Alert::answered`): never the first buzz of a countdown that finished in this very
-        // pass; a repeat that fell due in the pass it is answered in is started and stopped
-        // at once.
+        // (`Alert::answered`): not the first buzz of a countdown that has only just finished,
+        // which here means the knob cannot cut it in the pass it began in; a repeat that fell
+        // due in the pass it is answered in is started and stopped at once.
         cut_short(&mut alert, &timer, &mut motor, &mut i2c);
 
         let face = Face::of(&timer);
@@ -279,6 +279,9 @@ fn main() -> ! {
             );
             if let Some(found) = look(&mut touch, &mut i2c, &mut taps, between_ms) {
                 touched(&mut timer, found);
+                // The alarm was asked again just above, so a first buzz is no longer protected
+                // by it here. It does not need to be: a countdown that finished in this pass
+                // forgot its touches, and this reading cannot complete a new one so soon.
                 cut_short(&mut alert, &timer, &mut motor, &mut i2c);
             }
 
@@ -358,8 +361,9 @@ fn cut_short(
     i2c: &mut I2c<'_, Blocking>,
 ) {
     if alert.answered(timer.state()) {
-        info!("Alarm: answered, buzz cut short");
+        // The motor first: a line of log takes time.
         motor.stop(i2c);
+        info!("Alarm: answered, buzz cut short");
     }
 }
 

@@ -835,7 +835,8 @@ mod tests {
 
     #[test]
     fn a_turn_cuts_the_alarm_short_in_the_pass_it_arrives_in() {
-        // The countdown ends at 100 ms; the knob moves at 1 s, in the middle of the first buzz.
+        // The countdown ends at 100 ms; the knob moves at 500 ms, in the middle of the first
+        // buzz, which lasts some 0.8 s on the board.
         let (mut timer, mut taps, mut alarm) = nearly_done(100);
         let (sounded, cut) = passes(
             &mut timer,
@@ -843,10 +844,10 @@ mod tests {
             &mut alarm,
             20_000,
             |_| None,
-            |now| i32::from(now == 1000),
+            |now| i32::from(now == 500),
         );
         assert_eq!(sounded, [100]);
-        assert_eq!(cut, [1000]);
+        assert_eq!(cut, [500]);
         assert_eq!(
             (timer.phase(), timer.state()),
             (Phase::ShortBreak, State::Idle)
@@ -921,10 +922,65 @@ mod tests {
     }
 
     #[test]
+    fn the_second_reading_of_the_pass_a_countdown_finishes_in_cannot_answer() {
+        // The firmware asks the alarm twice in a pass that redraws, so the alarm's own
+        // protection of a first buzz is over by the second touch reading. What protects it
+        // there is the recogniser, which forgot every touch at the finish: whatever the
+        // finger does around the end, nothing is cut in that pass.
+        let mut tried = 0;
+        for down_at in (-900i64..=60).step_by(5) {
+            for up_after in [5i64, 20, 40, 100, 400, 5000] {
+                // One second to go, so that a touch from well before the end is seen whole.
+                let (mut timer, mut taps, mut alarm) = nearly_done(1000);
+                let finger = |now: u64| {
+                    let since_end = now as i64 - 1000;
+                    (down_at..down_at + up_after)
+                        .contains(&since_end)
+                        .then_some(Point::CENTRE)
+                };
+                // Up to the last pass before the end, ten milliseconds at a time.
+                for now in (10..=990u64).step_by(10) {
+                    pass(&mut timer, &mut taps, &mut alarm, 10, finger(now), now);
+                }
+                // A touch that was answered before the end paused or gave up the countdown:
+                // not the case in hand.
+                if timer.state() != State::Running {
+                    continue;
+                }
+                tried += 1;
+
+                // The finishing pass, as the firmware runs it when it redraws.
+                assert!(advance(&mut timer, &mut taps, &mut alarm, 10, 1000).sound);
+                if let Some(found) = taps.update(finger(1000), 1000) {
+                    panic!("first reading heard {found:?} (down at {down_at})");
+                }
+                assert!(!alarm.answered(timer.state()));
+                // Drawing takes some twenty to forty milliseconds; then the second look.
+                for drawn in [20u64, 40] {
+                    let (mut timer, mut taps, mut alarm) = (timer.clone(), taps.clone(), alarm);
+                    let now = 1000 + drawn;
+                    assert!(!advance(&mut timer, &mut taps, &mut alarm, drawn as u32, now).sound);
+                    if let Some(found) = taps.update(finger(now), now) {
+                        panic!("second reading heard {found:?} (down at {down_at})");
+                    }
+                    assert!(!alarm.answered(timer.state()));
+                    assert_eq!(timer.state(), State::Done);
+                }
+            }
+        }
+        // Most of them: only the touches answered before the end fall out.
+        assert!(tried > 600, "{tried}");
+    }
+
+    #[test]
     fn a_whole_cycle_at_sixty_times_the_speed_sounds_and_is_cut_once_a_phase() {
-        // What a fast build of the firmware does: ten real milliseconds a pass, sixty times as
-        // many for the countdown, the alarm on real time. A turn answers each alarm one second
-        // in and a tap starts the next phase a second later.
+        // The cycle with time handed over as a fast build of the firmware hands it: sixty
+        // times the real milliseconds for the countdown, the real ones for the alarm. It is
+        // the timer and the alarm that are tried here, not the firmware's loop: the passes
+        // are an even ten milliseconds with one `advance` each, and the inputs go straight to
+        // the timer. A turn answers each alarm one second in (a click on and a click back, in
+        // two passes' worth of input, so that the length stays) and a tap starts the next
+        // phase a second later.
         let mut timer = Pomodoro::default();
         let mut taps = touch::TouchTracker::new();
         let mut alarm = alert::Alert::new();

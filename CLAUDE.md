@@ -162,11 +162,13 @@ kill $(lsof -t PORT)                                     # the logger holds the 
   every contact `Touch: finger down at (x, y)` followed by what it became (`Tap`, `Hold`,
   `DoubleTap`, `swipe`; nothing for a contact that began at the rim or was under way when a
   countdown ended), and a click that lands while a finger is on the glass logs that it
-  was ignored.
+  was ignored. A countdown that ends logs `Timer: Finished(..)` and `Alarm: buzz` (again at
+  each repeat), and the input that answers it `Alarm: answered, buzz cut short`.
 - To see a whole cycle on the board, build and flash with `--features fast`: the countdown
   runs sixty times faster (a minute lasts a second), the alarm and the gestures keep real
-  time. The log says `Test build: ...` at start-up. Flash the plain build again afterwards,
-  and say in your report which of the two is on the board.
+  time. The log says `Test build: ...` at start-up. Afterwards build again without the
+  feature (both builds write the same ELF), flash that, check that the boot log has no
+  `Test build:` line, and say in your report which of the two is on the board.
 - Other programs for the board: `cargo build --release --bin knobscan` (records the knob's two
   lines edge by edge) and `--bin hapticscan` (plays the motor's effects and times them). Flash
   them the same way, with their own ELF name.
