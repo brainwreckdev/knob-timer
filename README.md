@@ -155,8 +155,9 @@ contact `Touch: finger down at (x, y)`, and what it became: `Touch: Tap(...) -> 
 was under way when a countdown ended, becomes nothing and has no second line. A click that lands while a finger
 is on the glass is logged as ignored: touching the screen nudges the knob. When a countdown
 ends the log says `Timer: Finished(Focus)` and `Alarm: buzz`, again at each repeat, and when
-a tap, a hold or a turn answers it, `Alarm: answered, buzz cut short` (not for a turn in the
-very pass the countdown ended in, whose one buzz is left to play out).
+a tap, a hold or a turn answers it, `Alarm: answered, motor stopped` (not for a turn in the
+very pass the countdown ended in, whose one buzz is left to play out). That line says the
+stop was sent, whether or not a buzz was playing just then.
 
 To record the log to a file instead of watching it (which is what a script or a coding agent
 has to do), use [`tools/serial_log.py`](tools/serial_log.py); it needs `pip install pyserial`. `firmware/src/bin/knobscan.rs` is a second
@@ -181,12 +182,16 @@ knob's, are the real ones, as in the simulator under `--speed 60`. The clock jum
 seconds at a time, because one pass of the loop (a frame of 44 to 60 ms, see Status, and a
 10 ms rest) is sixty times as long for the countdown. One thing does differ from the plain
 build while a countdown runs: every pass draws a frame, so the touch screen is read twice a
-frame and not every 10 ms, and a very short tap is easier to miss. The log says
+frame and not every 10 ms, and a very short tap is easier to miss and a quick double tap
+easier to take for one. The log says
 `Test build: the countdown runs 60 times faster, a minute lasts a second` once at start-up.
 
+This build has been built and linted and not yet flashed: what this section says of it is
+read from the code and from the frame times of the plain build.
+
 It is not a build to leave on the board. Both builds write the same file, so build again
-without the feature before flashing (`cargo run --release`), and check that the log no longer
-has the `Test build:` line.
+without the feature before flashing (`cargo run --release`), and check the log from its
+start: it has the line `knob-timer is up` and no `Test build:` line after it.
 
 ## Hardware notes
 

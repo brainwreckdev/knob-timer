@@ -311,7 +311,7 @@ fn run(speed: u32) {
         }
         // Where the board stops its motor in the middle of a buzz.
         if alert.answered(timer.state()) {
-            println!("alarm answered: buzz cut short");
+            println!("alarm answered: motor stopped");
         }
 
         // Like the firmware, draw only when the face has changed.

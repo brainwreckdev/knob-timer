@@ -223,6 +223,7 @@ mod tests {
         assert!(!alert.answered(State::Done));
         // Answered before the next update: the alarm is over, and its one sounding plays out.
         assert!(!alert.answered(State::Idle));
+        assert_eq!(alert, Alert::new());
         assert!(!alert.is_sounding());
         assert!(!alert.update(State::Idle, 10));
         assert!(!alert.answered(State::Idle));

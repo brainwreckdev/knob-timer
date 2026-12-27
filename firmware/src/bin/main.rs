@@ -353,7 +353,8 @@ fn advance(
 }
 
 /// Stops the motor if the input just heard answered an alarm. Asked after every input that
-/// can answer one.
+/// can answer one. Whether a buzz was playing at that moment is not known here, so the log
+/// says what was done and not that a buzz was cut.
 fn cut_short(
     alert: &mut Alert,
     timer: &Pomodoro,
@@ -363,7 +364,7 @@ fn cut_short(
     if alert.answered(timer.state()) {
         // The motor first: a line of log takes time.
         motor.stop(i2c);
-        info!("Alarm: answered, buzz cut short");
+        info!("Alarm: answered, motor stopped");
     }
 }
 
