@@ -63,7 +63,8 @@ in the wrong crate.
   face changes and only then; a value drawn from anywhere else will never repaint.
 - Both front-ends run one pass in the same order: `timer_core::advance` (the tick, then the
   alarm; when a countdown finishes it forgets the touches under way), then inputs (touch
-  before knob), then draw if the face changed. Each front-end also drops what it
+  before knob), then `Alert::answered` (whether to cut a buzz short), then draw if the face
+  changed. Each front-end also drops what it
   collected before a finish: the firmware its knob clicks and a click under way, the
   simulator that pass's keys, clicks and wheel turns. The firmware advances once more before
   its second touch reading. Keep them
@@ -72,7 +73,8 @@ in the wrong crate.
   way to see the window from here.
 - **Only what a log or the user has confirmed counts as working on the board.** Working so
   far, on the owner's unit: display, touch, knob, countdown, alarm (esp-hal 1.3 build,
-  2026-12-26; the README's Status table is the record). Do not write "works on the board"
+  2026-12-26), and the whole pomodoro cycle with the alarm cut short when answered (in the
+  `fast` test build, 2026-12-27); the README's Status table is the record. Do not write "works on the board"
   anywhere without a log line or the user's word.
 - **When the board surprises you, measure before fixing.** `firmware/src/bin/knobscan.rs` is
   the pattern: flash a tiny recorder, read the data, replay candidate rules on the desk, then
@@ -161,7 +163,15 @@ kill $(lsof -t PORT)                                     # the logger holds the 
   every contact `Touch: finger down at (x, y)` followed by what it became (`Tap`, `Hold`,
   `DoubleTap`, `swipe`; nothing for a contact that began at the rim or was under way when a
   countdown ended), and a click that lands while a finger is on the glass logs that it
-  was ignored.
+  was ignored. A countdown that ends logs `Timer: Finished(..)` and `Alarm: buzz` (again at
+  each repeat), and the input that answers it `Alarm: answered, motor told to stop` (the stop was asked for; the log
+  cannot say that a buzz was playing).
+- To see a whole cycle on the board, build and flash with `--features fast`: the countdown
+  runs sixty times faster (a minute lasts a second), the alarm and the gestures keep real
+  time, so a tap made in the last 20 seconds on the clock, or a hold in the last 36, comes
+  too late and does nothing. That build ran a whole cycle on the owner's unit on 2026-12-27. The log says `Test build: ...` at start-up. Afterwards build again without the
+  feature (both builds write the same ELF), flash that, check that the boot log has `knob-timer is up` and no
+  `Test build:` line after it (a log that begins late proves nothing), and say in your report which of the two is on the board.
 - Other programs for the board: `cargo build --release --bin knobscan` (records the knob's two
   lines edge by edge) and `--bin hapticscan` (plays the motor's effects and times them). Flash
   them the same way, with their own ELF name.

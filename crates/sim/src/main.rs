@@ -309,6 +309,10 @@ fn run(speed: u32) {
                 println!("{event:?}");
             }
         }
+        // Where the board tells its motor to stop, whether or not a buzz is still playing.
+        if alert.answered(timer.state()) {
+            println!("alarm answered: motor told to stop");
+        }
 
         // Like the firmware, draw only when the face has changed.
         let face = Face::of(&timer);

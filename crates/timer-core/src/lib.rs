@@ -333,8 +333,11 @@ pub struct Advance {
 /// starts over. A front-end that keeps knob clicks of its own from before this moment drops
 /// them too.
 ///
-/// `elapsed_ms` is the countdown's time, which a simulator may speed up; `now_ms` is the
-/// alarm's clock, which is real time.
+/// `elapsed_ms` is the countdown's time, which the simulator (`--speed`) and a test build of
+/// the firmware may speed up; `now_ms` is the alarm's clock, which is real time.
+///
+/// The end of every pass's input is the same in both as well: [`alert::Alert::answered`] is
+/// asked whether the buzz under way should be cut short.
 pub fn advance(
     timer: &mut Pomodoro,
     taps: &mut touch::TouchTracker,
@@ -692,8 +695,8 @@ mod tests {
 
     // ---- one pass, as both front-ends run it ----
 
-    /// One pass in the order both front-ends keep: [`advance`], then the touch reading.
-    /// Returns whether the alarm sounded.
+    /// One pass in the order both front-ends keep: [`advance`], then the touch reading, then
+    /// the question whether an alarm was answered. Returns whether the alarm sounded.
     fn pass(
         timer: &mut Pomodoro,
         taps: &mut touch::TouchTracker,
@@ -709,7 +712,33 @@ mod tests {
             Some(touch::Touch::Hold) => drop(timer.handle(Input::Hold)),
             Some(touch::Touch::Swipe(_)) | None => {}
         }
+        // Asked in every pass, as the front-ends do; the tests that care ask for themselves.
+        let _ = alarm.answered(timer.state());
         sounded
+    }
+
+    /// As [`pass`], with a knob: `clicks` are heard after the touch. Returns whether the
+    /// alarm sounded and whether it was cut short.
+    fn pass_with_knob(
+        timer: &mut Pomodoro,
+        taps: &mut touch::TouchTracker,
+        alarm: &mut alert::Alert,
+        elapsed_ms: u32,
+        finger: Option<Point>,
+        clicks: i32,
+        now_ms: u64,
+    ) -> (bool, bool) {
+        let sounded = advance(timer, taps, alarm, elapsed_ms, now_ms).sound;
+        match taps.update(finger, now_ms) {
+            Some(touch::Touch::Tap(at)) => drop(timer.handle(Input::Tap(at))),
+            Some(touch::Touch::DoubleTap(at)) => drop(timer.handle(Input::DoubleTap(at))),
+            Some(touch::Touch::Hold) => drop(timer.handle(Input::Hold)),
+            Some(touch::Touch::Swipe(_)) | None => {}
+        }
+        if clicks != 0 {
+            timer.handle(Input::Turn(clicks));
+        }
+        (sounded, alarm.answered(timer.state()))
     }
 
     /// A focus phase running with `left_ms` to go, and a tracker that has seen the glass empty.
@@ -774,7 +803,227 @@ mod tests {
         assert!(found.sound);
         timer.handle(Input::Turn(1));
         assert_ne!(timer.state(), State::Done);
+        // And that first buzz is left to play out: without it nobody would know of the end.
+        assert!(!alarm.answered(timer.state()));
         assert!(!alarm.update(timer.state(), 20));
+        assert!(!alarm.answered(timer.state()));
+    }
+
+    /// Ten-millisecond passes from 10 ms to `until_ms`, with a finger and a knob that are
+    /// functions of the time. Lists the passes the alarm sounded in and the ones it was cut in.
+    fn passes(
+        timer: &mut Pomodoro,
+        taps: &mut touch::TouchTracker,
+        alarm: &mut alert::Alert,
+        until_ms: u64,
+        finger: impl Fn(u64) -> Option<Point>,
+        clicks: impl Fn(u64) -> i32,
+    ) -> (Vec<u64>, Vec<u64>) {
+        let (mut sounded, mut cut) = (Vec::new(), Vec::new());
+        for now in (10..=until_ms).step_by(10) {
+            let (sound, stop) =
+                pass_with_knob(timer, taps, alarm, 10, finger(now), clicks(now), now);
+            if sound {
+                sounded.push(now);
+            }
+            if stop {
+                cut.push(now);
+            }
+        }
+        (sounded, cut)
+    }
+
+    #[test]
+    fn a_turn_cuts_the_alarm_short_in_the_pass_it_arrives_in() {
+        // The countdown ends at 100 ms; the knob moves at 500 ms, in the middle of the first
+        // buzz, which lasts some 0.8 s on the board.
+        let (mut timer, mut taps, mut alarm) = nearly_done(100);
+        let (sounded, cut) = passes(
+            &mut timer,
+            &mut taps,
+            &mut alarm,
+            20_000,
+            |_| None,
+            |now| i32::from(now == 500),
+        );
+        assert_eq!(sounded, [100]);
+        assert_eq!(cut, [500]);
+        assert_eq!(
+            (timer.phase(), timer.state()),
+            (Phase::ShortBreak, State::Idle)
+        );
+    }
+
+    #[test]
+    fn a_tap_cuts_the_alarm_short_when_it_is_answered_not_when_it_is_made() {
+        // A 40 ms tap from 3 s on. It is answered once the double-tap window has gone by, and
+        // that is when the buzz stops; the repeat at 2.6 s has sounded by then.
+        let (mut timer, mut taps, mut alarm) = nearly_done(100);
+        let (sounded, cut) = passes(
+            &mut timer,
+            &mut taps,
+            &mut alarm,
+            20_000,
+            |now| (3000..=3040).contains(&now).then_some(Point::CENTRE),
+            |_| 0,
+        );
+        assert_eq!(sounded, [100, 2600]);
+        assert_eq!(cut.len(), 1);
+        assert!((3300..=3500).contains(&cut[0]), "cut at {cut:?}");
+        assert_eq!(
+            (timer.phase(), timer.state()),
+            (Phase::ShortBreak, State::Running)
+        );
+    }
+
+    #[test]
+    fn a_hold_cuts_the_alarm_short_when_it_lands() {
+        let (mut timer, mut taps, mut alarm) = nearly_done(100);
+        let (sounded, cut) = passes(
+            &mut timer,
+            &mut taps,
+            &mut alarm,
+            20_000,
+            |now| (1000..=2000).contains(&now).then_some(Point::CENTRE),
+            |_| 0,
+        );
+        assert_eq!(sounded, [100]);
+        assert_eq!(cut.len(), 1);
+        assert!((1600..=1700).contains(&cut[0]), "cut at {cut:?}");
+        assert_eq!((timer.phase(), timer.state()), (Phase::Focus, State::Idle));
+        assert_eq!(timer.round(), 1);
+    }
+
+    #[test]
+    fn an_alarm_nobody_answers_is_never_cut() {
+        let (mut timer, mut taps, mut alarm) = nearly_done(100);
+        let (sounded, cut) = passes(&mut timer, &mut taps, &mut alarm, 60_000, |_| None, |_| 0);
+        assert_eq!(sounded.len(), alert::TIMES as usize);
+        assert_eq!(cut, []);
+    }
+
+    #[test]
+    fn a_turn_in_the_pass_a_countdown_finishes_in_leaves_its_one_buzz_alone() {
+        let (mut timer, mut taps, mut alarm) = nearly_done(100);
+        let (sounded, cut) = passes(
+            &mut timer,
+            &mut taps,
+            &mut alarm,
+            20_000,
+            |_| None,
+            |now| i32::from(now == 100),
+        );
+        assert_eq!(sounded, [100]);
+        assert_eq!(cut, []);
+        assert_eq!(
+            (timer.phase(), timer.state()),
+            (Phase::ShortBreak, State::Idle)
+        );
+    }
+
+    #[test]
+    fn the_second_reading_of_the_pass_a_countdown_finishes_in_cannot_answer() {
+        // The firmware asks the alarm twice in a pass that redraws, so the alarm's own
+        // protection of a first buzz is over by the second touch reading. What protects it
+        // there is the recogniser, which forgot every touch at the finish: whatever the
+        // finger does around the end, nothing is cut in that pass.
+        let mut tried = 0;
+        for down_at in (-900i64..=60).step_by(5) {
+            for up_after in [5i64, 20, 40, 100, 400, 5000] {
+                // One second to go, so that a touch from well before the end is seen whole.
+                let (mut timer, mut taps, mut alarm) = nearly_done(1000);
+                let finger = |now: u64| {
+                    let since_end = now as i64 - 1000;
+                    (down_at..down_at + up_after)
+                        .contains(&since_end)
+                        .then_some(Point::CENTRE)
+                };
+                // Up to the last pass before the end, ten milliseconds at a time.
+                for now in (10..=990u64).step_by(10) {
+                    pass(&mut timer, &mut taps, &mut alarm, 10, finger(now), now);
+                }
+                // A touch that was answered before the end paused or gave up the countdown:
+                // not the case in hand.
+                if timer.state() != State::Running {
+                    continue;
+                }
+                tried += 1;
+
+                // The finishing pass, as the firmware runs it when it redraws.
+                assert!(advance(&mut timer, &mut taps, &mut alarm, 10, 1000).sound);
+                if let Some(found) = taps.update(finger(1000), 1000) {
+                    panic!("first reading heard {found:?} (down at {down_at})");
+                }
+                assert!(!alarm.answered(timer.state()));
+                // Drawing takes some twenty to forty milliseconds; then the second look.
+                for drawn in [20u64, 40] {
+                    let (mut timer, mut taps, mut alarm) = (timer.clone(), taps.clone(), alarm);
+                    let now = 1000 + drawn;
+                    assert!(!advance(&mut timer, &mut taps, &mut alarm, drawn as u32, now).sound);
+                    if let Some(found) = taps.update(finger(now), now) {
+                        panic!("second reading heard {found:?} (down at {down_at})");
+                    }
+                    assert!(!alarm.answered(timer.state()));
+                    assert_eq!(timer.state(), State::Done);
+                }
+            }
+        }
+        // Most of them: only the touches answered before the end fall out.
+        assert!(tried > 600, "{tried}");
+    }
+
+    #[test]
+    fn a_whole_cycle_at_sixty_times_the_speed_sounds_and_is_cut_once_a_phase() {
+        // The cycle with time handed over as a fast build of the firmware hands it: sixty
+        // times the real milliseconds for the countdown, the real ones for the alarm. It is
+        // the timer and the alarm that are tried here, not the firmware's loop: the passes
+        // are an even ten milliseconds with one `advance` each, and the inputs go straight to
+        // the timer. A turn answers each alarm one second in (a click on and a click back, in
+        // two passes' worth of input, so that the length stays) and a tap starts the next
+        // phase a second later.
+        let mut timer = Pomodoro::default();
+        let mut taps = touch::TouchTracker::new();
+        let mut alarm = alert::Alert::new();
+        let (mut sounded, mut cut, mut seen) = (0, 0, Vec::new());
+        let mut done_since: Option<u64> = None;
+        let mut idle_since: Option<u64> = Some(0);
+        for now in (10..=400_000u64).step_by(10) {
+            let advanced = advance(&mut timer, &mut taps, &mut alarm, 600, now);
+            sounded += u32::from(advanced.sound);
+            if let Some(Event::Finished(phase)) = advanced.event {
+                seen.push((phase, timer.round()));
+                done_since = Some(now);
+            }
+            if done_since.is_some_and(|since| now == since + 1000) {
+                timer.handle(Input::Turn(1));
+                timer.handle(Input::Turn(-1));
+                done_since = None;
+                idle_since = Some(now);
+            }
+            if idle_since.is_some_and(|since| now == since + 1000) {
+                timer.handle(Input::Tap(Point::CENTRE));
+                idle_since = None;
+            }
+            cut += u32::from(alarm.answered(timer.state()));
+            if seen.len() == 8 && timer.state() == State::Idle {
+                break;
+            }
+        }
+        assert_eq!(
+            seen,
+            [
+                (Phase::Focus, 1),
+                (Phase::ShortBreak, 1),
+                (Phase::Focus, 2),
+                (Phase::ShortBreak, 2),
+                (Phase::Focus, 3),
+                (Phase::ShortBreak, 3),
+                (Phase::Focus, 4),
+                (Phase::LongBreak, 4),
+            ]
+        );
+        assert_eq!((timer.phase(), timer.round()), (Phase::Focus, 1));
+        assert_eq!((sounded, cut), (8, 8));
     }
 
     #[test]

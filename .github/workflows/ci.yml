@@ -77,4 +77,8 @@ jobs:
         run: python3 ../tools/check_panel_table.py || (sleep 20 && python3 ../tools/check_panel_table.py)
       - run: cargo build --release --bins --locked
       - run: cargo clippy --release --bins --locked -- -D warnings
+      - name: The test build that runs sixty times faster
+        run: |
+          cargo build --release --bins --locked --features fast
+          cargo clippy --release --bins --locked --features fast -- -D warnings
       - run: cargo fmt --check

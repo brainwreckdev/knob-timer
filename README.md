@@ -20,17 +20,19 @@ meant working out the board ourselves. What was taken and what was changed is li
 | Timer logic (`timer-core`) | Works. Tested on the host. |
 | Face (`timer-ui`) | Works. Tested on the host and checked in screenshots. |
 | Desktop simulator (`sim`) | Builds, renders screenshots and opens its window on macOS. Nobody has clicked through it yet. |
-| Firmware (`firmware/`) | **Runs on the board** (first flashed 2026-09-16): display, touch, knob and the alarm work. The esp-* crates moved to the esp-hal 1.3 set on 2026-12-26; on that build the display, touch (tap, hold, double tap), the knob (also at full spin), a countdown from 1:00 to zero and the alarm were seen working the same day, in the log and by hand. Of the pomodoro cycle only its first step has been seen on the board (focus ends, a tap starts the short break); the rest is covered by the host tests only. |
+| Firmware (`firmware/`) | **Runs on the board** (first flashed 2026-09-16): display, touch, knob and the alarm work. The esp-* crates moved to the esp-hal 1.3 set on 2026-12-26; on that build the display, touch (tap, hold, double tap), the knob (also at full spin), a countdown from 1:00 to zero and the alarm were seen working the same day, in the log and by hand. On 2026-12-27 a whole cycle was run on the board in the test build that counts sixty times faster (below): four focuses, three short breaks and the long break in order, the round label counting up and starting over, an alarm left to nag five times, alarms answered by tap and by the knob, a buzz felt to stop part-way when answered, and the two-step hold; read in the log and confirmed by hand. A cycle at real speed has not been sat through. |
 
 Measured on the board (the frame times again on the esp-hal 1.3 build, 2026-12-26): a frame
-costs 44 ms when idle (with the current digits) and up to 60 ms while running (measured with the digit font before; about 22 ms of it the send at 40 MHz); the knob gives 30 clicks a revolution; the touch controller
+costs 44 ms when idle (with the current digits) and up to 59 ms while running (2026-12-27, current digits; about 22 ms of it the send at 40 MHz); the knob gives 30 clicks a revolution; the touch controller
 has not failed a read in the logs so far, so it does not seem to sleep.
 
 When the countdown ends the board buzzes: it has no speaker, so the vibration motor is the
 alarm. Three strong buzzes, again every 2.5 s, five times. It stops at once when you turn, 0.6 s into a hold,
 and about a third of a second after a tap, which is how long every tap waits to see whether
 it is a double tap. A touch that was already under way when the countdown ended does not
-count, nor does a turn of the knob from before it: answering the alarm takes a new one. The board also buzzes briefly at every start-up while the motor driver
+count, nor does a turn of the knob from before it: answering the alarm takes a new one.
+(When to stop is decided in `timer-core` and tested on the host; the stop itself is one call
+in the firmware; a buzz was felt to stop part-way on the board on 2026-12-27.) The board also buzzes briefly at every start-up while the motor driver
 calibrates itself; that goes away once the result is stored.
 
 ## Layout
@@ -151,13 +153,50 @@ or more on a fast spin, every
 contact `Touch: finger down at (x, y)`, and what it became: `Touch: Tap(...) -> Started(Focus)`,
 `Hold -> PhaseReset`, `DoubleTap(...)`, or `swipe Right`. A contact that began at the rim, or
 was under way when a countdown ended, becomes nothing and has no second line. A click that lands while a finger
-is on the glass is logged as ignored: touching the screen nudges the knob.
+is on the glass is logged as ignored: touching the screen nudges the knob. When a countdown
+ends the log says `Timer: Finished(Focus)` and `Alarm: buzz`, again at each repeat, and when
+a tap, a hold or a turn answers it, `Alarm: answered, motor told to stop` (not for a turn in the
+very pass the countdown ended in, whose one buzz is left to play out). That line says the
+stop was asked for, whether or not a buzz was playing just then; if the motor driver did not
+take it, `Haptic: could not stop` comes just before.
 
 To record the log to a file instead of watching it (which is what a script or a coding agent
 has to do), use [`tools/serial_log.py`](tools/serial_log.py); it needs `pip install pyserial`. `firmware/src/bin/knobscan.rs` is a second
 program for the board: it records the knob's two lines edge by edge, and is how the knob's
 habit of spiking its idle line was found. Flash it with `cargo run --release --bin knobscan`.
 `hapticscan` is a third: it plays the motor's effects and times each one.
+
+### A test build that runs sixty times faster
+
+A whole cycle of four focuses and their breaks is 2 h 10 min at the default lengths. To watch
+all of it on the board, build the timer with the `fast` feature:
+
+```sh
+cd firmware
+cargo run --release --features fast
+```
+
+In that build a minute of the countdown lasts a second, so the cycle takes a little over two
+minutes plus the time you take to answer each alarm. Only the countdown is faster: the alarm
+still repeats every 2.5 s, and the times that make a tap, a double tap and a hold, and the
+knob's, are the real ones, as in the simulator under `--speed 60`. The clock jumps a few
+seconds at a time, because one pass of the loop (a frame of 44 to 60 ms, see Status, and a
+10 ms rest) is sixty times as long for the countdown. One thing does differ from the plain
+build while a countdown runs: every pass draws a frame, so the touch screen is read twice a
+frame and not every 10 ms, and a very short tap is easier to miss and a quick double tap
+easier to take for one. And a tap still takes effect a third of a second after it is made
+and a hold after 0.6 s, which is about 20 and 36 seconds on this build's clock: a tap or a
+hold made later than that before the end does nothing, as any touch under way at the end
+does nothing. The log says
+`Test build: the countdown runs 60 times faster, a minute lasts a second` once at start-up.
+
+This build ran on the board once, on 2026-12-27: a whole cycle in about three minutes
+with the alarms answered at leisure, 59 ms for the slowest frame. Whether short taps are in
+fact missed more often in it was not measured; that is read from the code.
+
+It is not a build to leave on the board. Both builds write the same file, so build again
+without the feature before flashing (`cargo run --release`), and check the log from its
+start: it has the line `knob-timer is up` and no `Test build:` line after it.
 
 ## Hardware notes
 

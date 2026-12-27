@@ -1,4 +1,4 @@
-knob-timer · design notes · written 17 September 2026 · Part A brought up to date on 26 December 2026
+knob-timer · design notes · written 17 September 2026 · Part A brought up to date on 27 December 2026
 
 # A timer you turn: where it stands, and how it gets three modes
 
@@ -62,7 +62,7 @@ flowchart LR
 
 **Figure 2.** Input flows in from the left, pixels out to the right. Only the two ends differ between the simulator and the board; the middle is shared, and it is the part with tests.
 
-Two house rules fall out of this. Anything that appears on the screen has to be a field of `Face`, because both front-ends redraw when the face changes and only then. And both move time forward before they take input; both ask the alarm next (`timer_core::advance` does the two together), then take input, touch before knob, and draw last. The firmware moves time forward once more before its second touch reading, between drawing and sending. The firmware’s pass, shown next, is the one that matters for timing. (Until 26 December 2026 the simulator took its input after drawing and sleeping, which charged a newly started countdown for the frame before the tap, sixty-fold at `--speed 60`.)
+Two house rules fall out of this. Anything that appears on the screen has to be a field of `Face`, because both front-ends redraw when the face changes and only then. And both move time forward before they take input; both ask the alarm next (`timer_core::advance` does the two together), then take input, touch before knob, ask the alarm whether that input answered it (`Alert::answered`), and draw last. The firmware moves time forward once more before its second touch reading, between drawing and sending. The firmware’s pass, shown next, is the one that matters for timing. (Until 26 December 2026 the simulator took its input after drawing and sleeping, which charged a newly started countdown for the frame before the tap, sixty-fold at `--speed 60`.)
 
 ### A4. One pass of the loop
 
@@ -70,7 +70,7 @@ The firmware is a plain loop, not an async runtime. Most passes do almost nothin
 
 ![Timeline of one loop pass. A pass with nothing to draw takes under a millisecond plus a 10 millisecond wait. A pass that redraws spends 20 to 37 milliseconds drawing and 22 milliseconds sending, with one touch reading in between.](figures/03-loop-pass.svg)
 
-**Figure 3.** Drawn to scale at 12 px per millisecond. Measured on the board: 44 ms for an idle face (43 ms with the digit font before, which is what the figure draws), up to 60 ms for a running one (not measured again with the current digits) (the arc costs more to draw). A redraw also follows any tap, hold or click that changes the face, not only the second hand. The knob is not affected: its clicks are latched by an interrupt, and the loop only collects the count.
+**Figure 3.** Drawn to scale at 12 px per millisecond. Measured on the board: 44 ms for an idle face (43 ms with the digit font before, which is what the figure draws), up to 59 ms for a running one (27 December 2026, current digits; 60 ms with the font before) (the arc costs more to draw). A redraw also follows any tap, hold or click that changes the face, not only the second hand. The knob is not affected: its clicks are latched by an interrupt, and the loop only collects the count.
 
 ### A5. The knob, as measured
 
@@ -115,7 +115,7 @@ stateDiagram-v2
 
 ### A7. The alarm
 
-One buzz is easy to miss from across a room, and an alarm nobody answers should not run a battery flat. So it sounds at once, repeats, gives up after five, and the firmware stops the motor the moment a tap, hold or turn takes the phase out of Done (the stop is in the firmware’s loop, which has no tests; what the host tests cover is that no further buzz is scheduled. Nobody has yet caught the alarm mid-buzz on the board to feel it). A touch that was under way when the countdown ended is forgotten, so that a tap meant to pause does not start the next phase; the knob’s clicks from before the end are dropped with it, and so is a click still under way, since a turn means nothing while a countdown runs; and the alarm is asked before the input is heard. So nothing done before the end can answer the alarm, and the first buzz of a finished countdown is never cut in the pass it began in (a repeat answered in the very pass it fell due is started and stopped at once). The simulator does the same with what its window hands over in the pass a countdown finished in (all since 26 December 2026). The decision of *when* lives in `timer_core::alert` with tests; the firmware plays the pattern and the simulator prints `bzz bzz bzz`.
+One buzz is easy to miss from across a room, and an alarm nobody answers should not run a battery flat. So it sounds at once, repeats, gives up after five, and the firmware stops the motor the moment a tap, hold or turn takes the phase out of Done, except for a turn in the very pass the countdown finished in, whose one buzz plays out (since 27 December 2026 the alarm itself says when, `Alert::answered`, asked by both front-ends after the input of a pass and covered by host tests; the firmware’s part is one call to stop the motor. On 27 December 2026 a buzz was felt to stop part-way on the board when answered). A touch that was under way when the countdown ended is forgotten, so that a tap meant to pause does not start the next phase; the knob’s clicks from before the end are dropped with it, and so is a click still under way, since a turn means nothing while a countdown runs; and the alarm is asked before the input is heard. So nothing done before the end can answer the alarm, and the first buzz of a finished countdown is never cut in the pass it began in: the alarm does not let an answer cut a buzz it has only just begun, which covers the knob, and the touches were forgotten, so no reading of that pass can answer (a repeat answered in the very pass it fell due is started and stopped at once). The simulator does the same with what its window hands over in the pass a countdown finished in (all since 26 December 2026). The decision of *when* lives in `timer_core::alert` with tests; the firmware plays the pattern and the simulator prints `bzz bzz bzz`, and `alarm answered: motor told to stop` where the firmware stops the motor.
 
 ![Alarm timeline. Unanswered: five groups of three buzzes, 2.5 seconds apart, then silence. Answered at 3.1 seconds: the second group is cut short and nothing follows.](figures/07-alarm.svg)
 
@@ -125,12 +125,12 @@ One buzz is easy to miss from across a room, and an alarm nobody answers should 
 
 The board knowledge began as another project’s measurements of a different unit (teetotum-rs/firmware, credited in `docs/THIRD-PARTY.md`). Ours has already differed from theirs once, at the knob, so this table keeps the three kinds of knowledge apart.
 
-**What has actually been exercised on the board by a person:** the knob, tap and hold, one countdown from 1:00 to zero, and the alarm by feel on the esp-hal 1.1 build, and again on the esp-hal 1.3 build on 26 December 2026, with a double tap and a spin of the knob as fast as a hand manages. The cycle of Figures 5 and 6, the two-step hold and the alarm being cut short exist in the code; the cycle and the two-step hold have host tests, the cut-short has none; nobody has yet run a whole cycle on the board or clicked through the simulator.
+**What has actually been exercised on the board by a person:** the knob, tap and hold, one countdown from 1:00 to zero, and the alarm by feel on the esp-hal 1.1 build, and again on the esp-hal 1.3 build on 26 December 2026, with a double tap and a spin of the knob as fast as a hand manages. The cycle of Figures 5 and 6, the two-step hold and the alarm being cut short exist in the code and have host tests (the cut-short since 27 December 2026); nobody has yet clicked through the simulator. A whole cycle was run on the board on 27 December 2026 in the firmware’s test build (`--features fast`, the countdown sixty times faster, the cycle in a little over two minutes of counting): the eight phases in order, the round label, an alarm left to nag five times and then quiet, alarms answered by tap and by knob, a buzz stopped part-way, and the two-step hold, read in the log and confirmed by hand. A cycle at real speed has not been sat through.
 
 | What | Value | Standing |
 |----|----|----|
 | External RAM | 8192 KiB comes up in octal mode; the 253 KiB picture lives there | `measured` |
-| Frame cost | 44 ms idle face (current digits, 26 December 2026), up to 60 ms running face (digit font before); about 22 ms of it is the send at 40 MHz | `measured` |
+| Frame cost | 44 ms idle face (current digits, 26 December 2026), up to 59 ms running face (current digits, 27 December 2026); about 22 ms of it is the send at 40 MHz | `measured` |
 | Knob | a click holds its line low ≥ 1 ms (1025 µs the shortest in a fast spin, 26 December 2026); spikes on the other line ≤ 53 µs (≤ 44 µs in the stretches kept in `timer_core::knob`), in trains of up to 20, the clicking line’s own bounce ≤ 61 µs; 30 clicks a turn by one +60 run, the marked-knob count still open | `measured` |
 | Touch | CST816D at 0x15; zero failed reads in about eleven minutes of logs, so it does not seem to sleep | `measured` |
 | Motor | calibrates in 200 ms; effect lengths: click 65 ms, strong buzz 198, alert 986 | `measured` |
@@ -405,4 +405,4 @@ Decided on 17 September 2026. The recommendations are left as they were made, so
 
 ------------------------------------------------------------------------
 
-*knob-timer design notes. Written on 17 September 2026 and revised the same day after review; Part A was brought up to date with the code on 26 December 2026. Converted from the HTML original to Markdown on 22 September 2026 so that GitHub shows it in place: the graphs are Mermaid blocks, the to-scale figures SVG files in `figures/`, the screenshots PNGs in `faces/`. Source of truth for behaviour is the code and its tests; where this document and the code disagree, the code is right and this page is stale.*
+*knob-timer design notes. Written on 17 September 2026 and revised the same day after review; Part A was brought up to date with the code on 26 and 27 December 2026. Converted from the HTML original to Markdown on 22 September 2026 so that GitHub shows it in place: the graphs are Mermaid blocks, the to-scale figures SVG files in `figures/`, the screenshots PNGs in `faces/`. Source of truth for behaviour is the code and its tests; where this document and the code disagree, the code is right and this page is stale.*

@@ -22,6 +22,12 @@ path = "src/lib.rs"
 name = "knob-timer"
 path = "src/bin/main.rs"
 
+[features]
+# A test build: the countdown runs sixty times faster, so that a minute lasts a second and a
+# whole pomodoro cycle can be watched on the board in a little over two minutes. Not for
+# daily use. `cargo build --release --features fast`.
+fast = []
+
 [dependencies]
 timer-core = { path = "../crates/timer-core" }
 timer-ui   = { path = "../crates/timer-ui" }
