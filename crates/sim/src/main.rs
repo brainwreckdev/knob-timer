@@ -309,6 +309,10 @@ fn run(speed: u32) {
                 println!("{event:?}");
             }
         }
+        // Where the board stops its motor in the middle of a buzz.
+        if alert.answered(timer.state()) {
+            println!("alarm answered: buzz cut short");
+        }
 
         // Like the firmware, draw only when the face has changed.
         let face = Face::of(&timer);

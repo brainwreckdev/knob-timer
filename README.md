@@ -30,7 +30,9 @@ When the countdown ends the board buzzes: it has no speaker, so the vibration mo
 alarm. Three strong buzzes, again every 2.5 s, five times. It stops at once when you turn, 0.6 s into a hold,
 and about a third of a second after a tap, which is how long every tap waits to see whether
 it is a double tap. A touch that was already under way when the countdown ended does not
-count, nor does a turn of the knob from before it: answering the alarm takes a new one. The board also buzzes briefly at every start-up while the motor driver
+count, nor does a turn of the knob from before it: answering the alarm takes a new one.
+(That the motor is stopped at that moment is tested on the host; nobody has yet felt a buzz
+stop half way on the board.) The board also buzzes briefly at every start-up while the motor driver
 calibrates itself; that goes away once the result is stored.
 
 ## Layout
@@ -158,6 +160,25 @@ has to do), use [`tools/serial_log.py`](tools/serial_log.py); it needs `pip inst
 program for the board: it records the knob's two lines edge by edge, and is how the knob's
 habit of spiking its idle line was found. Flash it with `cargo run --release --bin knobscan`.
 `hapticscan` is a third: it plays the motor's effects and times each one.
+
+### A test build that runs sixty times faster
+
+A whole cycle of four focuses and their breaks is 2 h 10 min at the default lengths. To watch
+all of it on the board, build the timer with the `fast` feature:
+
+```sh
+cd firmware
+cargo run --release --features fast
+```
+
+In that build a minute of the countdown lasts a second, so the cycle takes a little over two
+minutes plus the time you take to answer each alarm. Only the countdown is faster: the alarm
+still repeats every 2.5 s, and a tap, a hold and the knob keep their real timing, as in the
+simulator under `--speed 60`. The clock jumps a few seconds at a time, because one frame (44 to
+60 ms, see Status) is sixty times as long for the countdown. The
+log says `Test build: the countdown runs 60 times faster` once at start-up, and when a tap, a
+hold or a turn answers an alarm, `Alarm: answered, buzz cut short`. It is not a build to
+leave on the board: flash the plain one again afterwards.
 
 ## Hardware notes
 

@@ -30,11 +30,11 @@ use knob_timer_firmware::board::framebuffer::{self, Framebuffer};
 use knob_timer_firmware::board::haptic::{self, Haptic};
 use knob_timer_firmware::board::panel::{INIT_COMMANDS, POST_INIT_COMMANDS};
 use knob_timer_firmware::board::touch::{Reading, Touch};
-use log::{error, info};
+use log::{error, info, warn};
 use st77916::{ColorMode, DisplaySize, St77916};
 use timer_core::alert::Alert;
 use timer_core::touch::{Touch as Touched, TouchTracker};
-use timer_core::{Event, Input as TimerInput, Pomodoro, State};
+use timer_core::{Event, Input as TimerInput, Pomodoro};
 use timer_ui::Face;
 
 const DISPLAY_SIZE: DisplaySize =
@@ -57,6 +57,13 @@ const DISPLAY_CLOCK: Rate = Rate::from_mhz(40);
 /// How long the loop rests between passes. The knob does not depend on it (its edges are
 /// latched by interrupt); the touch screen is polled at this rate.
 const LOOP_MS: u32 = 10;
+
+/// How many times faster than the clock the countdown runs. One, unless this is a test build
+/// (`--features fast`), where a minute lasts a second and a whole cycle of four focuses takes
+/// a little over two minutes: that is what lets a person see all of it on the board. The
+/// alarm, the touch screen and the knob keep real time in either build, as they do in the
+/// simulator under `--speed`.
+const SPEED: u32 = if cfg!(feature = "fast") { 60 } else { 1 };
 
 esp_bootloader_esp_idf::esp_app_desc!();
 
@@ -199,6 +206,9 @@ fn main() -> ! {
     let mut accounted_ms: u64 = 0;
 
     info!("knob-timer is up: turn to set, tap to start, pause and move on, hold to give up");
+    if SPEED != 1 {
+        warn!("Test build: the countdown runs {SPEED} times faster, a minute lasts a second");
+    }
 
     loop {
         // One pass: the tick, the alarm, what the user did, and the picture last. Time first:
@@ -208,7 +218,6 @@ fn main() -> ! {
         // The alarm sounds at once when the countdown finishes, and again every few seconds
         // until it is acknowledged. It is asked before the input is heard.
         let now_ms = started.elapsed().as_millis();
-        let was_done = timer.state() == State::Done;
         advance(
             &mut timer,
             &mut taps,
@@ -237,13 +246,11 @@ fn main() -> ! {
             }
         }
 
-        // Acknowledged: the buzz under way is cut short. `was_done` is from before the tick, so
-        // this never cuts the first buzz of a countdown that finished in this very pass. A
-        // repeat that fell due in the pass it is answered in is started and stopped at once.
-        let answered = was_done && timer.state() != State::Done;
-        if answered {
-            motor.stop(&mut i2c);
-        }
+        // Acknowledged: the buzz under way is cut short. When that is, is the alarm's to say
+        // (`Alert::answered`): never the first buzz of a countdown that finished in this very
+        // pass; a repeat that fell due in the pass it is answered in is started and stopped
+        // at once.
+        cut_short(&mut alert, &timer, &mut motor, &mut i2c);
 
         let face = Face::of(&timer);
         if shown != Some(face) {
@@ -272,9 +279,7 @@ fn main() -> ! {
             );
             if let Some(found) = look(&mut touch, &mut i2c, &mut taps, between_ms) {
                 touched(&mut timer, found);
-                if was_done && !answered && timer.state() != State::Done {
-                    motor.stop(&mut i2c);
-                }
+                cut_short(&mut alert, &timer, &mut motor, &mut i2c);
             }
 
             match display.flush_pixels(frame.bytes()) {
@@ -327,7 +332,8 @@ fn advance(
 ) {
     let elapsed_ms = u32::try_from(now_ms - *accounted_ms).unwrap_or(u32::MAX);
     *accounted_ms = now_ms;
-    let found = timer_core::advance(timer, taps, alert, elapsed_ms, now_ms);
+    // The countdown's time is the one a test build speeds up; the alarm's clock is not.
+    let found = timer_core::advance(timer, taps, alert, elapsed_ms.saturating_mul(SPEED), now_ms);
     if let Some(event) = found.event {
         info!("Timer: {event:?}");
         if let Event::Finished(_) = event {
@@ -340,6 +346,20 @@ fn advance(
     if found.sound {
         info!("Alarm: buzz");
         motor.play(i2c, haptic::FINISHED);
+    }
+}
+
+/// Stops the motor if the input just heard answered an alarm. Asked after every input that
+/// can answer one.
+fn cut_short(
+    alert: &mut Alert,
+    timer: &Pomodoro,
+    motor: &mut Haptic<'_>,
+    i2c: &mut I2c<'_, Blocking>,
+) {
+    if alert.answered(timer.state()) {
+        info!("Alarm: answered, buzz cut short");
+        motor.stop(i2c);
     }
 }
 
