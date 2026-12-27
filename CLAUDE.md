@@ -163,11 +163,12 @@ kill $(lsof -t PORT)                                     # the logger holds the 
   `DoubleTap`, `swipe`; nothing for a contact that began at the rim or was under way when a
   countdown ended), and a click that lands while a finger is on the glass logs that it
   was ignored. A countdown that ends logs `Timer: Finished(..)` and `Alarm: buzz` (again at
-  each repeat), and the input that answers it `Alarm: answered, motor stopped` (the stop was sent; the log cannot say that
-  a buzz was playing).
+  each repeat), and the input that answers it `Alarm: answered, motor told to stop` (the stop was asked for; the log
+  cannot say that a buzz was playing).
 - To see a whole cycle on the board, build and flash with `--features fast`: the countdown
   runs sixty times faster (a minute lasts a second), the alarm and the gestures keep real
-  time. The log says `Test build: ...` at start-up. Afterwards build again without the
+  time, so a tap made in the last 20 seconds on the clock, or a hold in the last 36, comes
+  too late and does nothing. That build has been built and linted, not yet flashed. The log says `Test build: ...` at start-up. Afterwards build again without the
   feature (both builds write the same ELF), flash that, check that the boot log has `knob-timer is up` and no
   `Test build:` line after it (a log that begins late proves nothing), and say in your report which of the two is on the board.
 - Other programs for the board: `cargo build --release --bin knobscan` (records the knob's two
